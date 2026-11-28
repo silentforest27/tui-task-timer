@@ -145,7 +145,7 @@ pub fn main() !void {
         if (std.mem.eql(u8, args[1], "--stats")) {
             const loaded = loadStats();
             var total_buf: [16]u8 = undefined;
-            const total_formatted = Timer.formatSeconds(&total_buf, loaded.focus_secs) catch "00:00";
+            const total_formatted = Timer.TaskTimer.formatSeconds(&total_buf, loaded.focus_secs) catch "00:00";
             try stdout.print("Sessions: {d}\nTotal focus: {s}\n", .{ loaded.sessions, total_formatted });
 
             if (std.fs.cwd().openFile("history.log", .{ .mode = .read_only })) |file| {
@@ -236,7 +236,7 @@ pub fn main() !void {
 
     while (true) {
         const formatted_time = timer.formatTime(&time_buf) catch "00:00";
-        const total_formatted = Timer.formatSeconds(&total_buf, total_focus_secs) catch "00:00";
+        const total_formatted = Timer.TaskTimer.formatSeconds(&total_buf, total_focus_secs) catch "00:00";
 
         const status_text = switch (timer.state) {
             .Running => "\x1b[32mRUNNING\x1b[0m",
