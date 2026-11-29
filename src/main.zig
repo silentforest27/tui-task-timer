@@ -224,7 +224,7 @@ pub fn main() !void {
     try stdout.print("\x1b[?25l", .{});
 
     var is_running = false;
-    var last_tick_time = try std.time.Timer.start();
+    var last_tick_ns = std.time.nanoTimestamp();
 
     var sessions_completed: u32 = 0;
     var total_focus_secs: u32 = 0;
@@ -265,11 +265,14 @@ pub fn main() !void {
         try stdout.print("\x1b[1A", .{});
 
         if (is_running) {
-            if (last_tick_time.read() >= 1 * std.time.ns_per_s) {
-                last_tick_time.reset();
+            const now = std.time.nanoTimestamp();
+            var ticks_processed: usize = 0;
 
-                // Preserve whether the completed tick belonged to a break before
-                // tick() transitions the timer to Idle.
+            // Catch up multiple whole seconds if the main loop was delayed.
+            while (ticks_processed < 8 and now - last_tick_ns >= std.time.ns_per_s) {
+                ticks_processed += 1;
+                last_tick_ns += std.time.ns_per_s;
+
                 const was_break = timer.state == .Break;
 
                 // Count elapsed focus time before advancing the timer.
@@ -294,6 +297,31 @@ pub fn main() !void {
                         saveStats(sessions_completed, total_focus_secs);
                         logSessionAppend(task_label, duration_mins);
                     }
+                    break;
+                }
+            }
+
+            // Complete zero-duration phases without waiting for a full second.
+            while (is_running and timer.remaining_secs == 0 and (timer.state == .Running or timer.state == .Break)) {
+                last_tick_ns = now;
+                const was_break = timer.state == .Break;
+
+                if (timer.tick()) {
+                    if (was_break) {
+                        try stdout.print("\a", .{});
+                        try stdout.print("\n\x1b[35m\x1b[1m ★ Break Finished! Ready to focus. ★ \x1b[0m\n", .{});
+                        is_running = false;
+                    } else {
+                        timer.startBreak(break_mins);
+                        try stdout.print("\a", .{});
+                        try stdout.print("\n\x1b[32m\x1b[1m ★ Focus Session Complete! Starting Break... ★ \x1b[0m\n", .{});
+                        sessions_completed += 1;
+                        is_running = true;
+                        saveStats(sessions_completed, total_focus_secs);
+                        logSessionAppend(task_label, duration_mins);
+                    }
+                } else {
+                    break;
                 }
             }
         }
@@ -305,7 +333,7 @@ pub fn main() !void {
                     if (timer.state != .Running) {
                         timer.start();
                         is_running = true;
-                        last_tick_time.reset();
+                        last_tick_ns = std.time.nanoTimestamp();
                     }
                 },
                 'p' => {
@@ -322,7 +350,7 @@ pub fn main() !void {
                 'b' => {
                     timer.startBreak(break_mins);
                     is_running = true;
-                    last_tick_time.reset();
+                    last_tick_ns = std.time.nanoTimestamp();
                 },
                 '+' => {
                     if (timer.state == .Idle or timer.state == .Paused) {
