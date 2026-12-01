@@ -1,6 +1,7 @@
 const std = @import("std");
 
 fn scaleRemaining(remaining: u32, old_duration: u32, new_duration: u32) u32 {
+    if (remaining == 0) return 0;
     if (new_duration == 0) return 0;
     if (old_duration == 0) return new_duration;
 
@@ -495,4 +496,29 @@ test "updating focus duration while running preserves the current session" {
     try std.testing.expectEqual(@as(u32, 5 * 60), timer.focus_duration_secs);
     try std.testing.expectEqual(@as(u32, 120), timer.duration_secs);
     try std.testing.expectEqual(@as(u32, 90), timer.remaining_secs);
+}
+
+test "rescaling a completed paused timer keeps it complete" {
+    var focus = TaskTimer.init(2);
+    focus.state = .Paused;
+    focus.paused_from_break = false;
+    focus.duration_secs = 0;
+    focus.remaining_secs = 0;
+
+    focus.updateFocusDuration(3);
+    try std.testing.expectEqual(@as(u32, 3 * 60), focus.focus_duration_secs);
+    try std.testing.expectEqual(@as(u32, 3 * 60), focus.duration_secs);
+    try std.testing.expectEqual(@as(u32, 0), focus.remaining_secs);
+
+    var brk = TaskTimer.init(2);
+    brk.startBreak(2);
+    brk.remaining_secs = 0;
+    brk.duration_secs = 0;
+    brk.pause();
+
+    brk.updateBreakDuration(3);
+    try std.testing.expectEqual(TimerState.Paused, brk.state);
+    try std.testing.expect(brk.paused_from_break);
+    try std.testing.expectEqual(@as(u32, 3 * 60), brk.duration_secs);
+    try std.testing.expectEqual(@as(u32, 0), brk.remaining_secs);
 }
