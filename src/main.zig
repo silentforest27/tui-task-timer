@@ -269,7 +269,7 @@ pub fn main() !void {
             var ticks_processed: usize = 0;
 
             // Catch up multiple whole seconds if the main loop was delayed.
-            while (ticks_processed < 8 and now - last_tick_ns >= std.time.ns_per_s) {
+            while (ticks_processed < 8 and is_running and now - last_tick_ns >= std.time.ns_per_s) {
                 ticks_processed += 1;
                 last_tick_ns += std.time.ns_per_s;
 
@@ -297,7 +297,6 @@ pub fn main() !void {
                         saveStats(sessions_completed, total_focus_secs);
                         logSessionAppend(task_label, duration_mins);
                     }
-                    break;
                 }
             }
 
