@@ -157,7 +157,6 @@ pub fn main() !void {
                     try stdout.writeAll(buf[0..bytes_read]);
                 }
             } else |_| {}
-
             return;
         }
     }
@@ -339,6 +338,7 @@ pub fn main() !void {
                     if (timer.state == .Running or timer.state == .Break) {
                         timer.pause();
                         is_running = false;
+                        saveStats(sessions_completed, total_focus_secs);
                         try stdout.print("\x1b[5m\x1b[0m", .{});
                     }
                 },
