@@ -45,6 +45,11 @@ Print saved stats and session history without starting the TUI:
 ./main --stats
 ```
 
+Clear saved stats and session history without starting the TUI:
+```bash
+./main --reset-stats
+```
+
 ## Controls
 - `s`: start/resume
 - `p`: pause

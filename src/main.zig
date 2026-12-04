@@ -129,11 +129,12 @@ pub fn main() !void {
             try stdout.print(
                 "TUI Task Timer\n\n" ++
                     "Usage:\n" ++
-                    "  {s} [--help|-h|--stats]\n" ++
+                    "  {s} [--help|-h|--stats|--reset-stats]\n" ++
                     "  {s} [focus_minutes] [task_label] [break_minutes]\n\n" ++
                     "Options:\n" ++
                     "  -h, --help   Show this help and exit\n" ++
-                    "  --stats      Print saved stats and session history, then exit\n\n" ++
+                    "  --stats      Print saved stats and session history, then exit\n" ++
+                    "  --reset-stats Clear saved stats and session history, then exit\n\n" ++
                     "Controls:\n" ++
                     "  s start/resume  p pause  r reset  b break  +/- adjust focus\n" ++
                     "  U/I adjust break  n rename task  C clear stats/history  q quit\n",
@@ -157,6 +158,13 @@ pub fn main() !void {
                     try stdout.writeAll(buf[0..bytes_read]);
                 }
             } else |_| {}
+            return;
+        }
+
+        if (std.mem.eql(u8, args[1], "--reset-stats") or std.mem.eql(u8, args[1], "--clear-stats")) {
+            saveStats(0, 0);
+            std.fs.cwd().writeFile("history.log", "") catch {};
+            try stdout.print("Stats and history cleared.\n", .{});
             return;
         }
     }
