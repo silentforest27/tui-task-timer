@@ -70,6 +70,8 @@ pub const TaskTimer = struct {
             self.duration_secs = self.focus_duration_secs;
             self.remaining_secs = self.focus_duration_secs;
         }
+        // A fresh start is never a resumed break.
+        self.paused_from_break = false;
         self.state = .Running;
     }
 
@@ -126,12 +128,14 @@ pub const TaskTimer = struct {
         if (self.state == .Running or self.state == .Break) {
             if (self.remaining_secs == 0) {
                 self.state = .Idle;
+                self.paused_from_break = false;
                 return true;
             }
 
             self.remaining_secs -= 1;
             if (self.remaining_secs == 0) {
                 self.state = .Idle;
+                self.paused_from_break = false;
                 return true;
             }
         }
@@ -521,4 +525,34 @@ test "rescaling a completed paused timer keeps it complete" {
     try std.testing.expect(brk.paused_from_break);
     try std.testing.expectEqual(@as(u32, 3 * 60), brk.duration_secs);
     try std.testing.expectEqual(@as(u32, 0), brk.remaining_secs);
+}
+
+test "tick clears paused-from-break flag on completion" {
+    var running = TaskTimer.init(1);
+    running.state = .Running;
+    running.paused_from_break = true;
+    running.remaining_secs = 1;
+
+    try std.testing.expect(running.tick());
+    try std.testing.expectEqual(TimerState.Idle, running.state);
+    try std.testing.expect(!running.paused_from_break);
+
+    var breaking = TaskTimer.init(1);
+    breaking.startBreak(1);
+    breaking.paused_from_break = true;
+    breaking.remaining_secs = 1;
+
+    try std.testing.expect(breaking.tick());
+    try std.testing.expectEqual(TimerState.Idle, breaking.state);
+    try std.testing.expect(!breaking.paused_from_break);
+}
+
+test "start clears paused-from-break flag when starting fresh" {
+    var timer = TaskTimer.init(1);
+    timer.paused_from_break = true;
+    timer.remaining_secs = 0;
+
+    timer.start();
+    try std.testing.expectEqual(TimerState.Running, timer.state);
+    try std.testing.expect(!timer.paused_from_break);
 }
