@@ -79,9 +79,30 @@ fn loadStats() Stats {
     const bytes_read = file.readAll(&buf) catch return Stats{ .sessions = 0, .focus_secs = 0 };
     const content = buf[0..bytes_read];
 
-    var it = std.mem.splitScalar(u8, content, ' ');
-    const sessions = std.fmt.parseInt(u32, std.mem.trim(u8, it.next() orelse "0", " \t\r\n"), 10) catch 0;
-    const focus_secs = std.fmt.parseInt(u32, std.mem.trim(u8, it.next() orelse "0", " \t\r\n"), 10) catch 0;
+    var sessions: u32 = 0;
+    var focus_secs: u32 = 0;
+    var count: usize = 0;
+    var i: usize = 0;
+
+    while (i < content.len and count < 2) {
+        while (i < content.len and (content[i] == ' ' or content[i] == '\t' or content[i] == '\n' or content[i] == '\r')) {
+            i += 1;
+        }
+        if (i >= content.len) break;
+
+        const start = i;
+        while (i < content.len and !(content[i] == ' ' or content[i] == '\t' or content[i] == '\n' or content[i] == '\r')) {
+            i += 1;
+        }
+
+        const value = std.fmt.parseInt(u32, content[start..i], 10) catch 0;
+        if (count == 0) {
+            sessions = value;
+        } else {
+            focus_secs = value;
+        }
+        count += 1;
+    }
 
     return Stats{ .sessions = sessions, .focus_secs = focus_secs };
 }
