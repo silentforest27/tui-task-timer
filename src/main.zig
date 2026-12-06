@@ -294,11 +294,9 @@ pub fn main() !void {
 
         if (is_running) {
             const now = std.time.nanoTimestamp();
-            var ticks_processed: usize = 0;
 
-            // Catch up multiple whole seconds if the main loop was delayed.
-            while (ticks_processed < 8 and is_running and now - last_tick_ns >= std.time.ns_per_s) {
-                ticks_processed += 1;
+            // Catch up every whole second that elapsed while the main loop was delayed.
+            while (is_running and now - last_tick_ns >= std.time.ns_per_s) {
                 last_tick_ns += std.time.ns_per_s;
 
                 const was_break = timer.state == .Break;
