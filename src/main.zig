@@ -109,7 +109,7 @@ fn loadStats() Stats {
 
 fn saveStats(sessions: u32, focus_secs: u32) void {
     var buf: [64]u8 = undefined;
-    const data = std.fmt.bufPrint(&buf, "{d} {d}", .{ sessions, focus_secs }) catch return;
+    const data = std.fmt.bufPrint(&buf, "{d} {d}\n", .{ sessions, focus_secs }) catch return;
     std.fs.cwd().writeFile("stats.txt", data) catch {};
 }
 
