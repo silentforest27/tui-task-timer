@@ -372,11 +372,13 @@ pub fn main() !void {
                 'r' => {
                     timer.reset();
                     is_running = false;
+                    saveStats(sessions_completed, total_focus_secs);
                 },
                 'b' => {
                     timer.startBreak(break_mins);
                     is_running = true;
                     last_tick_ns = std.time.nanoTimestamp();
+                    saveStats(sessions_completed, total_focus_secs);
                 },
                 '+' => {
                     if (timer.state == .Idle or timer.state == .Paused) {
