@@ -64,6 +64,9 @@ fn disableRawMode() !void {
     if (has_original_stdin_flags) {
         _ = std.os.linux.fcntl(STDIN_FILENO, std.os.linux.F_SETFL, original_stdin_flags);
     }
+
+    has_original_termios = false;
+    has_original_stdin_flags = false;
 }
 
 const Stats = struct {
@@ -228,13 +231,14 @@ pub fn main() !void {
     var total_buf: [16]u8 = undefined;
     var task_name_buf: [1024]u8 = undefined;
 
+    defer stdout.print("\x1b[?25h", .{}) catch {};
+    defer disableRawMode() catch {};
+
     // Set terminal to raw mode and non-blocking input
     enableRawMode() catch |err| {
         try stdout.print("Failed to enable raw terminal mode: {}\n", .{err});
         return;
     };
-    defer stdout.print("\x1b[?25h", .{}) catch {};
-    defer disableRawMode() catch {};
 
     // Clear screen and move cursor to top-left
     try stdout.print("\x1b[2J\x1b[H", .{});
