@@ -556,3 +556,41 @@ test "start clears paused-from-break flag when starting fresh" {
     try std.testing.expectEqual(TimerState.Running, timer.state);
     try std.testing.expect(!timer.paused_from_break);
 }
+
+test "start aborts an active break and restores focus" {
+    var timer = TaskTimer.init(2);
+    timer.startBreak(1);
+    timer.remaining_secs = 45;
+    timer.duration_secs = 60;
+
+    timer.start();
+    try std.testing.expectEqual(TimerState.Running, timer.state);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.remaining_secs);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.duration_secs);
+    try std.testing.expect(!timer.paused_from_break);
+}
+
+test "tick does not change a paused timer" {
+    var timer = TaskTimer.init(2);
+    timer.state = .Paused;
+    timer.paused_from_break = true;
+    timer.remaining_secs = 45;
+    timer.duration_secs = 60;
+
+    try std.testing.expect(!timer.tick());
+    try std.testing.expectEqual(TimerState.Paused, timer.state);
+    try std.testing.expect(timer.paused_from_break);
+    try std.testing.expectEqual(@as(u32, 45), timer.remaining_secs);
+    try std.testing.expectEqual(@as(u32, 60), timer.duration_secs);
+}
+
+test "updateBreakDuration while idle leaves the timer unchanged" {
+    var timer = TaskTimer.init(2);
+    const before_remaining = timer.remaining_secs;
+    const before_duration = timer.duration_secs;
+
+    timer.updateBreakDuration(5);
+    try std.testing.expectEqual(before_remaining, timer.remaining_secs);
+    try std.testing.expectEqual(before_duration, timer.duration_secs);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.focus_duration_secs);
+}
