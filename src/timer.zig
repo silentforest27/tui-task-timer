@@ -594,3 +594,110 @@ test "updateBreakDuration while idle leaves the timer unchanged" {
     try std.testing.expectEqual(before_duration, timer.duration_secs);
     try std.testing.expectEqual(@as(u32, 2 * 60), timer.focus_duration_secs);
 }
+
+test "reset during a break restores focus duration" {
+    var timer = TaskTimer.init(2);
+    timer.startBreak(1);
+    timer.remaining_secs = 30;
+    timer.duration_secs = 60;
+
+    timer.reset();
+    try std.testing.expectEqual(TimerState.Idle, timer.state);
+    try std.testing.expect(!timer.paused_from_break);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.remaining_secs);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.duration_secs);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.focus_duration_secs);
+}
+
+test "reset during a paused break restores focus duration" {
+    var timer = TaskTimer.init(2);
+    timer.startBreak(1);
+    timer.remaining_secs = 30;
+    timer.duration_secs = 60;
+    timer.pause();
+
+    timer.reset();
+    try std.testing.expectEqual(TimerState.Idle, timer.state);
+    try std.testing.expect(!timer.paused_from_break);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.remaining_secs);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.duration_secs);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.focus_duration_secs);
+}
+
+test "updateFocusDuration during a break updates only future focus duration" {
+    var timer = TaskTimer.init(2);
+    timer.startBreak(1);
+    timer.remaining_secs = 30;
+    timer.duration_secs = 60;
+
+    timer.updateFocusDuration(5);
+    try std.testing.expectEqual(@as(u32, 5 * 60), timer.focus_duration_secs);
+    try std.testing.expectEqual(@as(u32, 30), timer.remaining_secs);
+    try std.testing.expectEqual(@as(u32, 60), timer.duration_secs);
+    try std.testing.expectEqual(TimerState.Break, timer.state);
+}
+
+test "updateBreakDuration during running leaves the current focus session unchanged" {
+    var timer = TaskTimer.init(2);
+    timer.state = .Running;
+    timer.remaining_secs = 90;
+    timer.duration_secs = 120;
+
+    timer.updateBreakDuration(5);
+    try std.testing.expectEqual(TimerState.Running, timer.state);
+    try std.testing.expectEqual(@as(u32, 90), timer.remaining_secs);
+    try std.testing.expectEqual(@as(u32, 120), timer.duration_secs);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.focus_duration_secs);
+}
+
+test "updateBreakDuration during a paused focus session leaves it unchanged" {
+    var timer = TaskTimer.init(2);
+    timer.state = .Paused;
+    timer.paused_from_break = false;
+    timer.remaining_secs = 90;
+    timer.duration_secs = 120;
+
+    timer.updateBreakDuration(5);
+    try std.testing.expectEqual(TimerState.Paused, timer.state);
+    try std.testing.expect(!timer.paused_from_break);
+    try std.testing.expectEqual(@as(u32, 90), timer.remaining_secs);
+    try std.testing.expectEqual(@as(u32, 120), timer.duration_secs);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.focus_duration_secs);
+}
+
+test "tick with zero remaining running time clears paused-from-break flag" {
+    var timer = TaskTimer.init(1);
+    timer.state = .Running;
+    timer.paused_from_break = true;
+    timer.remaining_secs = 0;
+
+    try std.testing.expect(timer.tick());
+    try std.testing.expectEqual(TimerState.Idle, timer.state);
+    try std.testing.expectEqual(@as(u32, 0), timer.remaining_secs);
+    try std.testing.expect(!timer.paused_from_break);
+}
+
+test "start from an active break with zero remaining time starts focus" {
+    var timer = TaskTimer.init(2);
+    timer.startBreak(1);
+    timer.remaining_secs = 0;
+    timer.state = .Break;
+
+    timer.start();
+    try std.testing.expectEqual(TimerState.Running, timer.state);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.remaining_secs);
+    try std.testing.expectEqual(@as(u32, 2 * 60), timer.duration_secs);
+    try std.testing.expect(!timer.paused_from_break);
+}
+
+test "pause from idle is a no-op" {
+    var timer = TaskTimer.init(2);
+    timer.remaining_secs = 60;
+    timer.duration_secs = 120;
+
+    timer.pause();
+    try std.testing.expectEqual(TimerState.Idle, timer.state);
+    try std.testing.expect(!timer.paused_from_break);
+    try std.testing.expectEqual(@as(u32, 60), timer.remaining_secs);
+    try std.testing.expectEqual(@as(u32, 120), timer.duration_secs);
+}
