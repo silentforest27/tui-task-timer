@@ -120,6 +120,11 @@ pub const TaskTimer = struct {
         }
     }
 
+    pub fn elapsedSeconds(self: TaskTimer) u32 {
+        if (self.remaining_secs >= self.duration_secs) return 0;
+        return self.duration_secs - self.remaining_secs;
+    }
+
     pub fn isFinished(self: TaskTimer) bool {
         return self.remaining_secs == 0;
     }
