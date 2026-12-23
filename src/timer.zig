@@ -706,3 +706,57 @@ test "pause from idle is a no-op" {
     try std.testing.expectEqual(@as(u32, 60), timer.remaining_secs);
     try std.testing.expectEqual(@as(u32, 120), timer.duration_secs);
 }
+
+test "elapsedSeconds reports elapsed time for a running timer" {
+    var timer = TaskTimer.init(2);
+    timer.state = .Running;
+    timer.duration_secs = 120;
+    timer.remaining_secs = 90;
+
+    try std.testing.expectEqual(@as(u32, 30), timer.elapsedSeconds());
+}
+
+test "elapsedSeconds reports elapsed time for a break" {
+    var timer = TaskTimer.init(2);
+    timer.startBreak(1);
+    timer.duration_secs = 60;
+    timer.remaining_secs = 15;
+
+    try std.testing.expectEqual(@as(u32, 45), timer.elapsedSeconds());
+}
+
+test "elapsedSeconds clamps when remaining exceeds duration" {
+    var timer = TaskTimer.init(1);
+    timer.state = .Running;
+    timer.duration_secs = 60;
+    timer.remaining_secs = 100;
+
+    try std.testing.expectEqual(@as(u32, 0), timer.elapsedSeconds());
+}
+
+test "elapsedSeconds reports full duration when complete" {
+    var timer = TaskTimer.init(1);
+    timer.state = .Idle;
+    timer.duration_secs = 60;
+    timer.remaining_secs = 0;
+
+    try std.testing.expectEqual(@as(u32, 60), timer.elapsedSeconds());
+}
+
+test "elapsedSeconds handles a zero-duration timer" {
+    var timer = TaskTimer.init(0);
+    timer.state = .Running;
+    timer.duration_secs = 0;
+    timer.remaining_secs = 0;
+
+    try std.testing.expectEqual(@as(u32, 0), timer.elapsedSeconds());
+}
+
+test "isFinished reflects remaining time" {
+    var timer = TaskTimer.init(1);
+    timer.remaining_secs = 5;
+    try std.testing.expect(!timer.isFinished());
+
+    timer.remaining_secs = 0;
+    try std.testing.expect(timer.isFinished());
+}
