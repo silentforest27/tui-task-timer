@@ -129,6 +129,12 @@ pub const TaskTimer = struct {
         return self.remaining_secs == 0;
     }
 
+    pub fn progressPercent(self: TaskTimer) u32 {
+        if (self.duration_secs == 0) return 0;
+        const elapsed = self.elapsedSeconds();
+        return @intCast((@as(u64, elapsed) * 100) / self.duration_secs);
+    }
+
     pub fn tick(self: *TaskTimer) bool {
         if (self.state == .Running or self.state == .Break) {
             if (self.remaining_secs == 0) {
@@ -173,7 +179,7 @@ pub const TaskTimer = struct {
         else
             self.duration_secs - self.remaining_secs;
         const filled: usize = @intCast((@as(u64, elapsed) * width) / self.duration_secs);
-        const percent: u32 = @intCast((@as(u64, elapsed) * 100) / self.duration_secs);
+        const percent: u32 = self.progressPercent();
 
         var out_idx: usize = 0;
         buf[out_idx] = '[';
@@ -759,4 +765,40 @@ test "isFinished reflects remaining time" {
 
     timer.remaining_secs = 0;
     try std.testing.expect(timer.isFinished());
+}
+
+test "progressPercent reports elapsed percentage" {
+    var timer = TaskTimer.init(1);
+    timer.state = .Running;
+    timer.duration_secs = 60;
+    timer.remaining_secs = 30;
+
+    try std.testing.expectEqual(@as(u32, 50), timer.progressPercent());
+}
+
+test "progressPercent clamps when remaining exceeds duration" {
+    var timer = TaskTimer.init(1);
+    timer.state = .Running;
+    timer.duration_secs = 60;
+    timer.remaining_secs = 100;
+
+    try std.testing.expectEqual(@as(u32, 0), timer.progressPercent());
+}
+
+test "progressPercent reports full duration when complete" {
+    var timer = TaskTimer.init(1);
+    timer.state = .Idle;
+    timer.duration_secs = 60;
+    timer.remaining_secs = 0;
+
+    try std.testing.expectEqual(@as(u32, 100), timer.progressPercent());
+}
+
+test "progressPercent handles a zero-duration timer" {
+    var timer = TaskTimer.init(0);
+    timer.state = .Running;
+    timer.duration_secs = 0;
+    timer.remaining_secs = 0;
+
+    try std.testing.expectEqual(@as(u32, 0), timer.progressPercent());
 }
