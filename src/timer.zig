@@ -135,6 +135,31 @@ pub const TaskTimer = struct {
         return @intCast((@as(u64, elapsed) * 100) / self.duration_secs);
     }
 
+    pub fn remainingPercent(self: TaskTimer) u32 {
+        if (self.duration_secs == 0) return 0;
+        return 100 - self.progressPercent();
+    }
+
+    pub fn isIdle(self: TaskTimer) bool {
+        return self.state == .Idle;
+    }
+
+    pub fn isRunning(self: TaskTimer) bool {
+        return self.state == .Running;
+    }
+
+    pub fn isPaused(self: TaskTimer) bool {
+        return self.state == .Paused;
+    }
+
+    pub fn isBreak(self: TaskTimer) bool {
+        return self.state == .Break;
+    }
+
+    pub fn isActive(self: TaskTimer) bool {
+        return self.state == .Running or self.state == .Break or self.state == .Paused;
+    }
+
     pub fn tick(self: *TaskTimer) bool {
         if (self.state == .Running or self.state == .Break) {
             if (self.remaining_secs == 0) {
@@ -801,4 +826,81 @@ test "progressPercent handles a zero-duration timer" {
     timer.remaining_secs = 0;
 
     try std.testing.expectEqual(@as(u32, 0), timer.progressPercent());
+}
+
+test "isIdle reports idle state" {
+    var timer = TaskTimer.init(1);
+    try std.testing.expect(timer.isIdle());
+    timer.state = .Running;
+    try std.testing.expect(!timer.isIdle());
+}
+
+test "isRunning reports running state" {
+    var timer = TaskTimer.init(1);
+    try std.testing.expect(!timer.isRunning());
+    timer.state = .Running;
+    try std.testing.expect(timer.isRunning());
+}
+
+test "isPaused reports paused state" {
+    var timer = TaskTimer.init(1);
+    try std.testing.expect(!timer.isPaused());
+    timer.state = .Paused;
+    try std.testing.expect(timer.isPaused());
+}
+
+test "isBreak reports break state" {
+    var timer = TaskTimer.init(1);
+    try std.testing.expect(!timer.isBreak());
+    timer.startBreak(1);
+    try std.testing.expect(timer.isBreak());
+}
+
+test "isActive reports any non-idle session" {
+    var timer = TaskTimer.init(1);
+    try std.testing.expect(!timer.isActive());
+    timer.state = .Running;
+    try std.testing.expect(timer.isActive());
+    timer.state = .Paused;
+    try std.testing.expect(timer.isActive());
+    timer.state = .Break;
+    try std.testing.expect(timer.isActive());
+    timer.state = .Idle;
+    try std.testing.expect(!timer.isActive());
+}
+
+test "remainingPercent reports remaining percentage" {
+    var timer = TaskTimer.init(1);
+    timer.state = .Running;
+    timer.duration_secs = 60;
+    timer.remaining_secs = 30;
+
+    try std.testing.expectEqual(@as(u32, 50), timer.remainingPercent());
+}
+
+test "remainingPercent clamps when remaining exceeds duration" {
+    var timer = TaskTimer.init(1);
+    timer.state = .Running;
+    timer.duration_secs = 60;
+    timer.remaining_secs = 100;
+
+    try std.testing.expectEqual(@as(u32, 100), timer.remainingPercent());
+}
+
+test "remainingPercent reports zero when complete" {
+    var timer = TaskTimer.init(1);
+    timer.state = .Idle;
+    timer.duration_secs = 60;
+    timer.remaining_secs = 0;
+
+    try std.testing.expectEqual(@as(u32, 0), timer.remainingPercent());
+}
+
+test "remainingPercent handles a zero-duration timer" {
+    var timer = TaskTimer.init(0);
+    timer.state = .Running;
+    timer.duration_secs = 0;
+    timer.remaining_secs = 0;
+
+    try std.testing.expectEqual(@as(u32, 0), timer.remainingPercent());
 }
