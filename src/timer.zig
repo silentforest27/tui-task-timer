@@ -140,6 +140,14 @@ pub const TaskTimer = struct {
         return 100 - self.progressPercent();
     }
 
+    pub fn elapsedMinutes(self: TaskTimer) u32 {
+        return self.elapsedSeconds() / 60;
+    }
+
+    pub fn remainingMinutes(self: TaskTimer) u32 {
+        return self.remaining_secs / 60;
+    }
+
     pub fn isIdle(self: TaskTimer) bool {
         return self.state == .Idle;
     }
@@ -903,4 +911,22 @@ test "remainingPercent handles a zero-duration timer" {
     timer.remaining_secs = 0;
 
     try std.testing.expectEqual(@as(u32, 0), timer.remainingPercent());
+}
+
+test "elapsedMinutes reports elapsed whole minutes" {
+    var timer = TaskTimer.init(2);
+    timer.state = .Running;
+    timer.duration_secs = 120;
+    timer.remaining_secs = 30;
+
+    try std.testing.expectEqual(@as(u32, 1), timer.elapsedMinutes());
+}
+
+test "remainingMinutes reports remaining whole minutes" {
+    var timer = TaskTimer.init(2);
+    timer.state = .Running;
+    timer.duration_secs = 120;
+    timer.remaining_secs = 90;
+
+    try std.testing.expectEqual(@as(u32, 1), timer.remainingMinutes());
 }
