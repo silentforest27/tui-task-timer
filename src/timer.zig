@@ -129,6 +129,10 @@ pub const TaskTimer = struct {
         return self.remaining_secs == 0;
     }
 
+    pub fn isComplete(self: TaskTimer) bool {
+        return self.isFinished();
+    }
+
     pub fn progressPercent(self: TaskTimer) u32 {
         if (self.duration_secs == 0) return 0;
         const elapsed = self.elapsedSeconds();
@@ -146,6 +150,26 @@ pub const TaskTimer = struct {
 
     pub fn remainingMinutes(self: TaskTimer) u32 {
         return self.remaining_secs / 60;
+    }
+
+    pub fn remainingSeconds(self: TaskTimer) u32 {
+        return self.remaining_secs;
+    }
+
+    pub fn durationSeconds(self: TaskTimer) u32 {
+        return self.duration_secs;
+    }
+
+    pub fn focusDurationSeconds(self: TaskTimer) u32 {
+        return self.focus_duration_secs;
+    }
+
+    pub fn durationMinutes(self: TaskTimer) u32 {
+        return self.duration_secs / 60;
+    }
+
+    pub fn focusDurationMinutes(self: TaskTimer) u32 {
+        return self.focus_duration_secs / 60;
     }
 
     pub fn isIdle(self: TaskTimer) bool {
@@ -929,4 +953,50 @@ test "remainingMinutes reports remaining whole minutes" {
     timer.remaining_secs = 90;
 
     try std.testing.expectEqual(@as(u32, 1), timer.remainingMinutes());
+}
+
+test "remainingSeconds reports remaining seconds" {
+    var timer = TaskTimer.init(2);
+    timer.state = .Running;
+    timer.duration_secs = 120;
+    timer.remaining_secs = 90;
+
+    try std.testing.expectEqual(@as(u32, 90), timer.remainingSeconds());
+}
+
+test "durationSeconds reports current duration seconds" {
+    var timer = TaskTimer.init(2);
+    timer.duration_secs = 120;
+
+    try std.testing.expectEqual(@as(u32, 120), timer.durationSeconds());
+}
+
+test "focusDurationSeconds reports focus duration seconds" {
+    var timer = TaskTimer.init(2);
+    timer.focus_duration_secs = 300;
+
+    try std.testing.expectEqual(@as(u32, 300), timer.focusDurationSeconds());
+}
+
+test "durationMinutes reports current duration minutes" {
+    var timer = TaskTimer.init(2);
+    timer.duration_secs = 120;
+
+    try std.testing.expectEqual(@as(u32, 2), timer.durationMinutes());
+}
+
+test "focusDurationMinutes reports focus duration minutes" {
+    var timer = TaskTimer.init(2);
+    timer.focus_duration_secs = 300;
+
+    try std.testing.expectEqual(@as(u32, 5), timer.focusDurationMinutes());
+}
+
+test "isComplete mirrors isFinished" {
+    var timer = TaskTimer.init(1);
+    timer.remaining_secs = 5;
+    try std.testing.expect(!timer.isComplete());
+
+    timer.remaining_secs = 0;
+    try std.testing.expect(timer.isComplete());
 }
