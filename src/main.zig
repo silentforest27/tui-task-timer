@@ -74,14 +74,7 @@ const Stats = struct {
     focus_secs: u32,
 };
 
-fn loadStats() Stats {
-    const file = std.fs.cwd().openFile("stats.txt", .{ .mode = .read_only }) catch return Stats{ .sessions = 0, .focus_secs = 0 };
-    defer file.close();
-
-    var buf: [64]u8 = undefined;
-    const bytes_read = file.readAll(&buf) catch return Stats{ .sessions = 0, .focus_secs = 0 };
-    const content = buf[0..bytes_read];
-
+fn parseStats(content: []const u8) Stats {
     var sessions: u32 = 0;
     var focus_secs: u32 = 0;
     var count: usize = 0;
@@ -108,6 +101,15 @@ fn loadStats() Stats {
     }
 
     return Stats{ .sessions = sessions, .focus_secs = focus_secs };
+}
+
+fn loadStats() Stats {
+    const file = std.fs.cwd().openFile("stats.txt", .{ .mode = .read_only }) catch return Stats{ .sessions = 0, .focus_secs = 0 };
+    defer file.close();
+
+    var buf: [64]u8 = undefined;
+    const bytes_read = file.readAll(&buf) catch return Stats{ .sessions = 0, .focus_secs = 0 };
+    return parseStats(buf[0..bytes_read]);
 }
 
 fn saveStats(sessions: u32, focus_secs: u32) void {
@@ -459,4 +461,28 @@ pub fn main() !void {
 
     try stdout.print("\x1b[?25h", .{});
     try stdout.print("\nExiting...\n", .{});
+}
+
+test "parseStats returns zeros for empty input" {
+    const stats = parseStats("");
+    try std.testing.expectEqual(@as(u32, 0), stats.sessions);
+    try std.testing.expectEqual(@as(u32, 0), stats.focus_secs);
+}
+
+test "parseStats parses session and focus seconds" {
+    const stats = parseStats("3 1800");
+    try std.testing.expectEqual(@as(u32, 3), stats.sessions);
+    try std.testing.expectEqual(@as(u32, 1800), stats.focus_secs);
+}
+
+test "parseStats handles whitespace and ignores extra tokens" {
+    const stats = parseStats("  7\n  4200 extra  ");
+    try std.testing.expectEqual(@as(u32, 7), stats.sessions);
+    try std.testing.expectEqual(@as(u32, 4200), stats.focus_secs);
+}
+
+test "parseStats treats malformed tokens as zero" {
+    const stats = parseStats("abc def");
+    try std.testing.expectEqual(@as(u32, 0), stats.sessions);
+    try std.testing.expectEqual(@as(u32, 0), stats.focus_secs);
 }
