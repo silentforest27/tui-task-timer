@@ -107,7 +107,7 @@ fn loadStats() Stats {
     const file = std.fs.cwd().openFile("stats.txt", .{ .mode = .read_only }) catch return Stats{ .sessions = 0, .focus_secs = 0 };
     defer file.close();
 
-    var buf: [64]u8 = undefined;
+    var buf: [256]u8 = undefined;
     const bytes_read = file.readAll(&buf) catch return Stats{ .sessions = 0, .focus_secs = 0 };
     return parseStats(buf[0..bytes_read]);
 }
@@ -187,10 +187,15 @@ pub fn main() !void {
             return;
         }
 
-        if (std.mem.eql(u8, args[1], "--reset-stats") or std.mem.eql(u8, args[1], "--clear-stats")) {
+        if (std.mem.eql(u8, args[1], "--reset-stats") or std.mem.eql(u8, args[1], "--clear-stats") or std.mem.eql(u8, args[1], "--clear")) {
             saveStats(0, 0);
             std.fs.cwd().writeFile("history.log", "") catch {};
             try stdout.print("Stats and history cleared.\n", .{});
+            return;
+        }
+
+        if (std.mem.startsWith(u8, args[1], "-")) {
+            try stdout.print("Unknown option: {s}\nRun with --help for usage.\n", .{args[1]});
             return;
         }
     }
