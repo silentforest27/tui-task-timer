@@ -107,7 +107,7 @@ fn loadStats() Stats {
     const file = std.fs.cwd().openFile("stats.txt", .{ .mode = .read_only }) catch return Stats{ .sessions = 0, .focus_secs = 0 };
     defer file.close();
 
-    var buf: [256]u8 = undefined;
+    var buf: [4096]u8 = undefined;
     const bytes_read = file.readAll(&buf) catch return Stats{ .sessions = 0, .focus_secs = 0 };
     return parseStats(buf[0..bytes_read]);
 }
@@ -177,7 +177,7 @@ pub fn main() !void {
 
             if (std.fs.cwd().openFile("history.log", .{ .mode = .read_only })) |file| {
                 defer file.close();
-                var buf: [4096]u8 = undefined;
+                var buf: [8192]u8 = undefined;
                 while (true) {
                     const bytes_read = file.read(&buf) catch break;
                     if (bytes_read == 0) break;
