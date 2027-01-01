@@ -69,12 +69,12 @@ fn disableRawMode() !void {
     has_original_stdin_flags = false;
 }
 
-const Stats = struct {
+pub const Stats = struct {
     sessions: u32,
     focus_secs: u32,
 };
 
-fn parseStats(content: []const u8) Stats {
+pub fn parseStats(content: []const u8) Stats {
     var sessions: u32 = 0;
     var focus_secs: u32 = 0;
     var count: usize = 0;
@@ -107,9 +107,9 @@ fn loadStats() Stats {
     const file = std.fs.cwd().openFile("stats.txt", .{ .mode = .read_only }) catch return Stats{ .sessions = 0, .focus_secs = 0 };
     defer file.close();
 
-    var buf: [4096]u8 = undefined;
-    const bytes_read = file.readAll(&buf) catch return Stats{ .sessions = 0, .focus_secs = 0 };
-    return parseStats(buf[0..bytes_read]);
+    const content = file.readToEndAlloc(std.heap.page_allocator, 8 * 1024 * 1024) catch return Stats{ .sessions = 0, .focus_secs = 0 };
+    defer std.heap.page_allocator.free(content);
+    return parseStats(content);
 }
 
 fn saveStats(sessions: u32, focus_secs: u32) void {
